@@ -74,7 +74,14 @@ def get_route():
             MAIN_API,
             # requests URL-encodes this, so commas and spaces in place names are
             # safe, and the key never appears in a URL we build or log ourselves.
-            params={'key': KEY, 'from': orig, 'to': dest, 'routeType': route_type},
+            # fullShape=true tells MapQuest to return the full route polyline coordinates.
+            params={
+                'key': KEY,
+                'from': orig,
+                'to': dest,
+                'routeType': route_type,
+                'fullShape': 'true',
+            },
             timeout=10,
         )
     except requests.RequestException:
@@ -104,6 +111,27 @@ def get_route():
         return jsonify(error=msg, statuscode=status), 422
 
     route = data['route']
+
+    # MapQuest returns shapePoints as a flat list: [lat1, lng1, lat2, lng2, ...].
+    # Pair them into [[lat1, lng1], [lat2, lng2], ...] for Leaflet polylines.
+    raw_points = route.get('shape', {}).get('shapePoints', [])
+    shape_points = [
+        [raw_points[i], raw_points[i + 1]]
+        for i in range(0, len(raw_points) - 1, 2)
+    ]
+
+    # Extract start and end coordinates for map pins.
+    locations = route.get('locations', [])
+    origin_coords = None
+    destination_coords = None
+    if len(locations) >= 2:
+        orig_ll = locations[0].get('latLng', {})
+        dest_ll = locations[-1].get('latLng', {})
+        if 'lat' in orig_ll and 'lng' in orig_ll:
+            origin_coords = [orig_ll['lat'], orig_ll['lng']]
+        if 'lat' in dest_ll and 'lng' in dest_ll:
+            destination_coords = [dest_ll['lat'], dest_ll['lng']]
+
     # Send raw imperial values (MapQuest's default). The frontend converts them,
     # so the miles/km toggle works instantly with no new request.
     # Only the fields the UI needs are returned, keeping the response small and
@@ -116,6 +144,9 @@ def get_route():
         route_type=route_type,
         duration=route.get('formattedTime', 'N/A'),
         distance_miles=route.get('distance', 0),
+        origin_coords=origin_coords,
+        destination_coords=destination_coords,
+        shape_points=shape_points,
         maneuvers=[
             {'narrative': m['narrative'], 'distance_miles': m['distance']}
             for m in route['legs'][0]['maneuvers']
