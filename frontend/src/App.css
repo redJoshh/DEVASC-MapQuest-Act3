@@ -362,6 +362,39 @@ button:focus-visible,
   font-size: 1.7rem;
 }
 
+/* ---------- Route map ---------- */
+/* Same thin ink rule on top as the summary cards, so the map reads as part
+   of the results rather than a separate widget. */
+.route-map {
+  margin: 0 0 3.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ink);
+}
+.route-map .leaflet-container {
+  height: 380px;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  font-family: var(--font);
+}
+/* CSS beats Leaflet's SVG presentation attributes, so the palette tokens
+   set the route and pin colours here instead of in the JSX. */
+.route-line {
+  stroke: var(--forest);
+  stroke-width: 4;
+  stroke-opacity: 0.85;
+}
+.route-pin {
+  stroke: var(--cream);
+  stroke-width: 2;
+  fill-opacity: 1;
+}
+.route-pin.start {
+  fill: var(--forest);
+}
+.route-pin.end {
+  fill: var(--error);
+}
+
 /* Long narratives on small screens scroll inside the wrapper instead of
    making the whole page scroll sideways. */
 .table-wrap {
@@ -484,5 +517,9 @@ td.num {
   }
   .actions {
     justify-content: space-between;
+  }
+  /* A shorter map leaves room to see the directions below it. */
+  .route-map .leaflet-container {
+    height: 280px;
   }
 }

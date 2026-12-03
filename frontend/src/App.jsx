@@ -3,6 +3,7 @@ import { fetchRoute } from "./api";
 import RouteForm from "./components/RouteForm";
 import UnitToggle from "./components/UnitToggle";
 import TripSummary from "./components/TripSummary";
+import RouteMap from "./components/RouteMap";
 import DirectionsTable from "./components/DirectionsTable";
 import "./App.css";
 
@@ -102,6 +103,7 @@ export default function App() {
                 </h2>
               </div>
               <TripSummary route={route} metric={metric} />
+              <RouteMap route={route} />
               <DirectionsTable maneuvers={route.maneuvers} metric={metric} />
             </>
           )}
