@@ -42,6 +42,58 @@ ERROR_MESSAGES = {
 }
 
 
+def parse_shape(shape_points):
+    """Pair MapQuest's flat [lat1, lng1, lat2, lng2, ...] into [[lat, lng], ...].
+
+    Empty or missing input gives []. An odd trailing value (a lat without
+    its lng) is dropped instead of producing a broken pair.
+    """
+    if not shape_points:
+        return []
+    return [
+        [shape_points[i], shape_points[i + 1]]
+        for i in range(0, len(shape_points) - 1, 2)
+    ]
+
+
+def _lat_lng(lat_lng):
+    """[lat, lng] from a MapQuest {'lat': .., 'lng': ..} dict, or None if incomplete."""
+    lat_lng = lat_lng or {}
+    if 'lat' in lat_lng and 'lng' in lat_lng:
+        return [lat_lng['lat'], lat_lng['lng']]
+    return None
+
+
+def extract_map_data(route):
+    """Everything the frontend map needs from a MapQuest `route` object.
+
+    Missing pieces come back as [] / None, so a route without a shape never
+    crashes the request; the frontend simply hides the map.
+    """
+    route = route or {}
+    shape_points = parse_shape((route.get('shape') or {}).get('shapePoints'))
+
+    # Start and end pins.
+    locations = route.get('locations') or []
+    origin_coords = destination_coords = None
+    if len(locations) >= 2:
+        origin_coords = _lat_lng(locations[0].get('latLng'))
+        destination_coords = _lat_lng(locations[-1].get('latLng'))
+
+    # MapQuest gives the upper-left (north-west) and lower-right (south-east)
+    # corners. Leaflet's fitBounds wants [[south, west], [north, east]].
+    box = route.get('boundingBox') or {}
+    ul, lr = _lat_lng(box.get('ul')), _lat_lng(box.get('lr'))
+    bounding_box = [[lr[0], ul[1]], [ul[0], lr[1]]] if ul and lr else None
+
+    return {
+        'shape_points': shape_points,
+        'origin_coords': origin_coords,
+        'destination_coords': destination_coords,
+        'bounding_box': bounding_box,
+    }
+
+
 @app.get('/api/route')
 def get_route():
     # strip() so that input made only of spaces counts as empty, just like a
@@ -74,13 +126,15 @@ def get_route():
             MAIN_API,
             # requests URL-encodes this, so commas and spaces in place names are
             # safe, and the key never appears in a URL we build or log ourselves.
-            # fullShape=true tells MapQuest to return the full route polyline coordinates.
+            # fullShape=true tells MapQuest to return the full route polyline
+            # coordinates; shapeFormat=raw makes them a plain flat number list.
             params={
                 'key': KEY,
                 'from': orig,
                 'to': dest,
                 'routeType': route_type,
                 'fullShape': 'true',
+                'shapeFormat': 'raw',
             },
             timeout=10,
         )
@@ -112,26 +166,6 @@ def get_route():
 
     route = data['route']
 
-    # MapQuest returns shapePoints as a flat list: [lat1, lng1, lat2, lng2, ...].
-    # Pair them into [[lat1, lng1], [lat2, lng2], ...] for Leaflet polylines.
-    raw_points = route.get('shape', {}).get('shapePoints', [])
-    shape_points = [
-        [raw_points[i], raw_points[i + 1]]
-        for i in range(0, len(raw_points) - 1, 2)
-    ]
-
-    # Extract start and end coordinates for map pins.
-    locations = route.get('locations', [])
-    origin_coords = None
-    destination_coords = None
-    if len(locations) >= 2:
-        orig_ll = locations[0].get('latLng', {})
-        dest_ll = locations[-1].get('latLng', {})
-        if 'lat' in orig_ll and 'lng' in orig_ll:
-            origin_coords = [orig_ll['lat'], orig_ll['lng']]
-        if 'lat' in dest_ll and 'lng' in dest_ll:
-            destination_coords = [dest_ll['lat'], dest_ll['lng']]
-
     # Send raw imperial values (MapQuest's default). The frontend converts them,
     # so the miles/km toggle works instantly with no new request.
     # Only the fields the UI needs are returned, keeping the response small and
@@ -144,9 +178,8 @@ def get_route():
         route_type=route_type,
         duration=route.get('formattedTime', 'N/A'),
         distance_miles=route.get('distance', 0),
-        origin_coords=origin_coords,
-        destination_coords=destination_coords,
-        shape_points=shape_points,
+        # shape_points, origin_coords, destination_coords, bounding_box
+        **extract_map_data(route),
         maneuvers=[
             {'narrative': m['narrative'], 'distance_miles': m['distance']}
             for m in route['legs'][0]['maneuvers']

@@ -34,7 +34,7 @@ the frontend converts them to kilometres (× 1.61) for display.
 
 | HTTP | When | Body |
 | ---- | ---- | ---- |
-| 200 | Route found | `{origin, destination, route_type, duration, distance_miles, maneuvers[]}` |
+| 200 | Route found | `{origin, destination, route_type, duration, distance_miles, shape_points, origin_coords, destination_coords, bounding_box, maneuvers[]}` |
 | 400 | `from` or `to` is missing or blank | `{"error": "Please enter both a starting location and a destination.", "statuscode": 611}` |
 | 400 | `routeType` is not one of the four values | `{"error": "Invalid route type. Choose one of: fastest, shortest, pedestrian, bicycle."}` |
 | 422 | MapQuest could not route it: location not found (402) | `{"error": "One or both locations could not be found. Try adding the city and state or country.", "statuscode": 402}` |
@@ -65,6 +65,10 @@ How the frontend shows these (`src/api.js`):
   "route_type": "fastest",
   "duration": "00:51:05",
   "distance_miles": 46.3475,
+  "shape_points": [[38.89037, -77.03196], [38.87766, -76.9914], "...", [39.290585, -76.609261]],
+  "origin_coords": [38.89037, -77.03196],
+  "destination_coords": [39.29058, -76.60926],
+  "bounding_box": [[38.87013, -77.03196], [39.29061, -76.60872]],
   "maneuvers": [
     { "narrative": "Head toward Madison Dr NW on 14th St NW (US-1). Go for 0.1 mi.", "distance_miles": 0.1187 },
     { "narrative": "Turn right onto Constitution Ave NW (US-1/US-50). Go for 0.4 mi.", "distance_miles": 0.43 }
@@ -79,7 +83,15 @@ How the frontend shows these (`src/api.js`):
 | `route_type`     | string | The route type actually used (lower-case)                |
 | `duration`       | string | MapQuest `formattedTime`, `HH:MM:SS`; `"N/A"` if absent  |
 | `distance_miles` | number | Total distance in miles; `0` if absent                   |
+| `shape_points`   | array  | Route line as `[lat, lng]` pairs, from MapQuest `shape.shapePoints` (requested with `fullShape=true`, `shapeFormat=raw`); `[]` if absent |
+| `origin_coords`  | array \| null | Start pin `[lat, lng]`, from the first `locations[].latLng`  |
+| `destination_coords` | array \| null | Destination pin `[lat, lng]`, from the last `locations[].latLng` |
+| `bounding_box`   | array \| null | `[[south, west], [north, east]]`, from MapQuest `boundingBox`, ready for Leaflet `fitBounds` |
 | `maneuvers`      | array  | Each step: `narrative` (string), `distance_miles` (number) |
+
+`shape_points` is shortened with `"..."` above; a real route has hundreds of
+points (about 840 for this example). When MapQuest returns no shape, the map
+fields are `[]` / `null` and the frontend hides the map.
 
 Exact numbers change as MapQuest updates its map data.
 

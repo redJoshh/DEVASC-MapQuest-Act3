@@ -1,0 +1,75 @@
+{
+  "info": {
+    "statuscode": 0
+  },
+  "route": {
+    "distance": 41.0043,
+    "formattedTime": "00:47:33",
+    "boundingBox": {
+      "ul": {
+        "lat": 39.29061000000002,
+        "lng": -77.03196
+      },
+      "lr": {
+        "lat": 38.870129999999975,
+        "lng": -76.60871999999969
+      }
+    },
+    "locations": [
+      {
+        "adminArea5": "Washington",
+        "adminArea3": "DC",
+        "latLng": {
+          "lat": 38.89037,
+          "lng": -77.03196
+        }
+      },
+      {
+        "adminArea5": "Baltimore",
+        "adminArea3": "MD",
+        "latLng": {
+          "lat": 39.29058,
+          "lng": -76.60926
+        }
+      }
+    ],
+    "shape": {
+      "shapePoints": [
+        38.89037,
+        -77.03196,
+        38.87766,
+        -76.9914,
+        38.89136,
+        -76.95638,
+        38.93632,
+        -76.91585,
+        38.98957,
+        -76.88811,
+        39.06138,
+        -76.83655,
+        39.14363,
+        -76.75387,
+        39.21217,
+        -76.67886,
+        39.26501,
+        -76.63525,
+        39.290585,
+        -76.609261
+      ]
+    },
+    "legs": [
+      {
+        "maneuvers": [
+          {
+            "narrative": "Head toward Madison Dr NW on 14th St NW (US-1). Go for 0.1 mi.",
+            "distance": 0.1187
+          },
+          {
+            "narrative": "Turn right onto Constitution Ave NW (US-1/US-50). Go for 0.4 mi.",
+            "distance": 0.43
+          }
+        ]
+      }
+    ]
+  }
+}

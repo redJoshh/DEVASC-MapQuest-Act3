@@ -15,6 +15,7 @@ Previous version of this project: <https://github.com/redJoshh/DEVASC-MapQuest>.
 - Directions between any two locations (MapQuest Directions API)
 - Route types: **Fastest**, **Shortest**, **Walking**, **Bicycle**
 - Trip summary cards (route type, trip duration, distance) and a numbered directions table
+- Route map (Leaflet + OpenStreetMap) with start and destination pins, fitted to the route
 - Miles/Kilometers switch that converts instantly, without a new request
 - Form validation: empty fields are highlighted and never sent
 - Swap (⇄) and Clear buttons
@@ -60,7 +61,8 @@ Browser (React, :5173) ──/api/route──► Vite proxy ──► Flask (:50
 3. **Flask** checks the input, the route type and the key, calls MapQuest with a
    10-second timeout, and turns every failure into a JSON error with the right
    HTTP status.
-4. On success it returns only what the UI needs, with distances in miles.
+4. On success it returns only what the UI needs, with distances in miles and
+   the route shape, pins and bounding box for the map.
 5. **React** shows the results and converts to kilometres (× 1.61, as in the
    lab) when rendering, so the unit switch makes no new request.
 
@@ -103,6 +105,7 @@ Details: [docs/architecture.md](docs/architecture.md) · API contract: [docs/api
 | Path | Purpose |
 | ---- | ------- |
 | `backend/app.py` | Flask app: `GET /api/route`, validation and error handling |
+| `backend/test_app.py`, `backend/fixtures/` | pytest suite (MapQuest mocked) and a trimmed real response |
 | `backend/requirements.txt` | Pinned Python dependencies |
 | `backend/.env.example` | Template for `MAPQUEST_KEY` (copy to `.env`, never commit `.env`) |
 | `frontend/vite.config.js` | Vite + React plugin, `/api` proxy to `127.0.0.1:5000` |
@@ -111,7 +114,7 @@ Details: [docs/architecture.md](docs/architecture.md) · API contract: [docs/api
 | `frontend/src/api.js` | Calls the backend and turns failures into messages |
 | `frontend/src/units.js` | Miles → km conversion and formatting |
 | `frontend/src/routeTypes.js` | Route type values and labels |
-| `frontend/src/components/` | `RouteForm`, `UnitToggle`, `TripSummary`, `DirectionsTable` |
+| `frontend/src/components/` | `RouteForm`, `UnitToggle`, `TripSummary`, `RouteMap`, `DirectionsTable` |
 | `frontend/src/App.css`, `index.css` | Component styles; colour/font tokens |
 | `legacy/` | Original lab script (reference only, not used by the app) |
 | `docs/` | Architecture, API, decisions, guides and tests |
@@ -140,5 +143,4 @@ Ideas not yet built (open a **Feature** issue to pick one up):
 - GitHub Actions workflow running `npm run lint`, the frontend build and the backend tests on every PR.
 - Production setup: serve the built frontend and `/api` from one origin (e.g. Gunicorn behind a web server) with `debug=False`.
 - Remember the chosen unit and route type between visits.
-- Show the route on a map (MapQuest static map or a JS map library).
 - Replace the Vite template text in `frontend/README.md` with project-specific notes.
